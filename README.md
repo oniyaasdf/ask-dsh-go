@@ -8,6 +8,8 @@
 
 > 非官方项目，与 DSH Go、LineageOS、Xiaomi 均无关联。仅包含本项目自己编写的代码；不包含 DSH Go 或任何第三方 APK、二进制、签名密钥。
 
+**正式 Release**：<https://github.com/oniyaasdf/ask-dsh-go/releases/tag/v1.1>
+
 ## 目录
 
 ```text
@@ -88,6 +90,108 @@ python scripts/build_module.py magisk/ai-key-dsh-voice dist/cepheus_ai_key_dshgo
 adb push dist/cepheus_ai_key_dshgo.zip /sdcard/Download/
 # 在 Magisk App → 模块 → 从本地安装，选择该 zip，重启
 ```
+
+## 安装指南（Release v1.1）
+
+从 [Releases](https://github.com/oniyaasdf/ask-dsh-go/releases/tag/v1.1) 下载：
+
+| 文件 | 用途 |
+| --- | --- |
+| `AskDSHGo.apk` | 底部搜索栏“问问 DSH Go” + Siri 风格提问面板 |
+| `cepheus_ai_key_dshgo.zip` | Magisk 模块：Mi 9 左侧 AI 键 → DSH Go 自带语音输入 |
+| `SHA256SUMS` | 上面两个文件的 SHA-256 校验值 |
+
+前置条件：手机已安装 **DSH Go**（包名 `io.github.ccch1mneyyy.dsh_app`）；AI 键语音模块需要 **Magisk root**。当前在小米 9（cepheus）+ LineageOS 24.0（Android 17）+ Magisk 31.1 上验证；其他机型/系统需要自行调整键值或桌面设置。
+
+### 1. 安装 AskDSHGo.apk
+
+1. 把 `AskDSHGo.apk` 传到手机（或直接在手机下载），点击安装；系统提示“未知来源”时允许本次安装。
+2. 应用**不申请任何权限**，也没有 INTERNET 权限；安装后桌面/小组件列表里会出现“问问 DSH Go”。
+3. 替换 LineageOS 桌面底部搜索栏（Trebuchet）：
+
+```sh
+adb shell settings put secure selected_search_engine com.cepheus.askdshgo
+adb shell am force-stop com.android.launcher3
+adb shell input keyevent KEYCODE_HOME
+```
+
+也可以重启桌面/手机后生效；底部应显示“问问 DSH Go”胶囊。恢复默认搜索栏：
+
+```sh
+adb shell settings delete secure selected_search_engine
+adb shell am force-stop com.android.launcher3
+```
+
+4. 可选：设为系统默认数字助理，让系统助理手势也弹出该面板：
+
+```sh
+adb shell cmd role add-role-holder android.app.role.ASSISTANT com.cepheus.askdshgo
+```
+
+或在系统「设置 → 应用 → 默认应用 → 数字助理应用」中选择“问问 DSH Go”。
+
+> 这个面板是**纯文字输入**：输入问题点“发送”后，DSH Go 会打开并把问题预填到输入框，你在 DSH Go 里再点发送。语音请用下面的 AI 键方案。
+
+### 2. 刷入 Magisk 模块（AI 键语音）
+
+1. 下载 `cepheus_ai_key_dshgo.zip`（**不要解压**）。
+2. 打开 **Magisk App → 底部「模块」→「从本地安装」**（右下角按钮），选择该 zip，确认安装，等待出现 **“安装 - 完成！”**。
+   - 如果 zip 在电脑上：先 `adb push cepheus_ai_key_dshgo.zip /sdcard/Download/`，再在 Magisk 里选择。
+3. 安装完成后**重启手机**。
+4. 重启后进入 Magisk → 模块，确认列表中有 **`Mi 9 AI Key -> DSH Voice Input`**（v1.3）。
+   - 模块卡片上会有 **「操作」** 按钮：点它会手动触发一次 DSH Go 语音输入，可用来快速测试模块是否正常。
+5. 如果之前用过旧版 `Mi 9 AI Key -> Assistant` 模块，请先在 Magisk 中移除并重启，避免两个模块同时监听 AI 键。
+
+> 模块是 Magisk **systemless** 的（位于 `/data/adb/modules/cepheus_ai_key_dshgo`），不修改 `/system`，也不需要 LSPosed。
+
+### 3. 开启/使用 AI 键语音
+
+1. 先确认 DSH Go 已登录/可正常对话。在 **DSH Go → 设置 → 语音 → 语音输入识别方式** 里选择 **DeepSeek**（或你配置的可兼容服务），不要选“系统/Google”，这样语音由 DSH Go 自己处理。登录了 DeepSeek 账号时通常默认就走 DeepSeek。
+2. 按一下小米 9 左侧的 **AI 键**（Linux key 689）。
+3. 正常现象：DSH Go 打开，并自动进入语音输入（顶部出现**绿色麦克风**指示）；说话后文字会填入 DSH Go 输入框。
+4. 如果没反应，按顺序排查：
+   - 确认 DSH Go 包名仍是 `io.github.ccch1mneyyy.dsh_app`，且能正常打开；
+   - 确认 Magisk 模块已安装且**重启过**；
+   - 去 Magisk → 模块 → 点本模块的「操作」按钮：能打开 DSH Go 语音说明模块本身正常，再检查按键是否被其他键值/自动化模块占用；
+   - 查看 `logcat` 里 `DSHGoAIKey` 日志（监听设备通常是 `/dev/input/event3`）；
+   - 如果 DSH Go 更新后改了语音快捷方式的 action/Activity 名，需要同步修改模块里的 `service.sh` 和 `action.sh`。
+
+> 模块只负责“按 AI 键 → 触发 DSH Go 自己的语音输入快捷方式”，不包含、不替代 DSH Go 的语音识别/模型；不会调用 Google 语音。
+
+### 4. 卸载与回滚
+
+**A. 移除 AI 键语音模块（恢复 AI 键原行为）**
+
+1. 打开 **Magisk App → 模块**，找到 **`Mi 9 AI Key -> DSH Voice Input`**；
+2. 点它右侧的 **「移除」**（如果按钮变成「还原」，说明已标记待移除）；
+3. **重启手机**。重启后 `/data/adb/modules/cepheus_ai_key_dshgo` 被删除，AI 键恢复系统默认行为（无动作），不会影响其他 Magisk 模块/数据。
+
+**B. 卸载 Ask DSH Go**
+
+1. 先把底部搜索栏恢复默认：
+
+```sh
+adb shell settings delete secure selected_search_engine
+adb shell am force-stop com.android.launcher3
+```
+
+（或直接重启；也可以在桌面设置里改回默认搜索。）
+
+2. 如果把它设为了默认数字助理，移除角色：
+
+```sh
+adb shell cmd role remove-role-holder android.app.role.ASSISTANT com.cepheus.askdshgo
+```
+
+也可以在系统「设置 → 应用 → 默认应用 → 数字助理应用」改回其他/无。
+
+3. 长按桌面图标卸载，或 `adb uninstall com.cepheus.askdshgo`；桌面小组件随应用一并移除。
+
+**C. 卸载后的状态**
+
+- 卸载 Magisk 模块 + 重启：不会留下系统文件改动；
+- 卸载 Ask DSH Go：只恢复桌面搜索栏设置和默认助理角色即可，应用本身无数据/无权限残留；
+- 极端情况下无法正常开机：Magisk 模块为 systemless，可进入 Magisk 安全模式/恢复环境删除 `/data/adb/modules/cepheus_ai_key_dshgo` 后重启，或刷回原来的 `boot.img`；**不要把 bootloader 重新锁上**。
 
 ## 构建
 
