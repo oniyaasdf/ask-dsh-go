@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">问问 DSH Go</string>
+    <string name="widget_label">问问 DSH Go</string>
+    <string name="ask_title">问问 DSH Go</string>
+    <string name="ask_subtitle">输入问题，交给 DSH Go · 语音请按左侧 AI 键</string>
+    <string name="ask_hint">问点什么…</string>
+    <string name="send">发送</string>
+    <string name="voice_hint">语音：左侧 AI 键</string>
+</resources>

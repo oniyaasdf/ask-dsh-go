@@ -1,0 +1,6 @@
+id=cepheus_ai_key_dshgo
+name=Mi 9 AI Key -> DSH Voice Input
+version=1.3
+versionCode=4
+author=Ask DSH Go contributors
+description=Press the Xiaomi Mi 9 (cepheus) AI hardware button (Linux key 689) to open DSH Go's own voice input (DSH speech recognition). Remove module + reboot to restore stock behavior.
